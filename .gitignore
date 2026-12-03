@@ -36,3 +36,6 @@ __pycache__/
 /finalized_paper_q1/paper_writing/reviews/
 # Local manuscript-revision handoff; never publish this review document
 /finalized_paper_q1/paper_writing/reviews/BanglaCyberBench_manuscript_revision_guide.md
+
+# Local edit notes for the manuscript; not published
+/finalized_paper_q1/paper_writing/latest/suggestions.md
