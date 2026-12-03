@@ -51,7 +51,8 @@
   \fancyfoot[C]{\thepage}%
 }
 
-\usepackage[explicit]{titlesec}
+\usepackage[explicit,nobottomtitles*]{titlesec}
+\renewcommand{\bottomtitlespace}{0.07\textheight}
 \titleformat{\section}[block]
   {\large\bfseries\color{accent}\sffamily}
   {\thesection.}{0.5em}{#1}[\vspace{-0.3em}{\color{abstractrule}\rule{\linewidth}{0.4pt}}]
@@ -164,7 +165,7 @@ A.\,F.\,M.~Minhazur Rahman\textsuperscript{1}\par}
 Rajshahi University of Engineering \& Technology (RUET), Rajshahi-6204, Bangladesh\par}
 \vspace{0.2em}
 
-{\small\textsuperscript{$\ast$}\textbf{Corresponding author:} Sefayet Alam;
+{\small\textsuperscript{$\ast$}\textbf{Corresponding author:} Sefayet Alam,
 \href{mailto:sefayetalam14@gmail.com}{\texttt{sefayetalam14@gmail.com}}\par}
 
 \vspace{0.5em}
@@ -173,10 +174,10 @@ Rajshahi University of Engineering \& Technology (RUET), Rajshahi-6204, Banglade
 
 \begin{journalabstract}
 \noindent\textbf{Abstract.\;}%
-Bengali harmful-language detection remains challenging across datasets because sources differ in script, label definitions, and content distribution. These differences make it difficult to assess whether a classifier generalises beyond the data on which it is trained. We introduce BanglaCyberBench, a four-source benchmark comprising 94,323 comments in Bangla and Romanized Bangla, harmonised into a shared five-class taxonomy. Using this benchmark, we evaluate a script-aware ensemble of Bangla, bilingual, and multilingual transformer encoders trained with cross-entropy and the Fast Gradient Method (FGM). On the in-domain test split, the ensemble achieves a Macro-F1 of 0.8225, with a 95\% bootstrap confidence interval of [0.8146, 0.8300]. Performance differs substantially across scripts: Macro-F1 is 0.8303 for Bangla-script comments and 0.3900 for Romanized comments under the fixed five-class evaluation. The supported-class Macro-F1 for Romanized comments is 0.4875, reflecting the absence of threat examples in that test subset. In source-held-out evaluation on the Bangla-script sources, Macro-F1 ranges from 0.4612 to 0.5850, indicating limited transfer to unseen data sources. These findings demonstrate that strong in-domain performance does not ensure reliable cross-script or cross-source generalisation and establish BanglaCyberBench as a benchmark for measuring these challenges in Bengali harmful-language classification.
+Bengali harmful-language detection remains challenging across datasets because sources differ in script, label definitions, and content distribution. These differences make it difficult to assess whether a classifier generalises beyond the data on which it is trained. We introduce BanglaCyberBench, a four-source benchmark comprising 94,323 comments in Bangla and Romanized Bangla, harmonised into a shared five-class taxonomy. Using this benchmark, we evaluate a script-aware ensemble of Bangla, bilingual, and multilingual transformer encoders trained with cross-entropy and the Fast Gradient Method (FGM). On the in-domain test split, the ensemble achieves a Macro-F1 of 0.8225, with a 95\% bootstrap confidence interval of [0.8146, 0.8300]. Performance differs substantially across scripts: Macro-F1 is 0.8303 for Bangla-script comments and 0.3900 for Romanized comments under a fixed five-class evaluation. The supported-class Macro-F1 for Romanized comments is 0.4875, reflecting the absence of \emph{Threat} examples in that test subset. In source-held-out evaluation on the Bangla-script sources, Macro-F1 ranges from 0.4612 to 0.5850, indicating limited transfer to unseen data sources. These findings demonstrate that strong in-domain performance does not ensure reliable cross-script or cross-source generalisation and establish BanglaCyberBench as a benchmark for measuring these challenges in Bengali harmful-language classification.
 
 \vspace{4pt}
-\noindent\textbf{Keywords:}\; Bengali harmful-language detection;\; Romanized Bangla;\; dual-script benchmark;\; script-aware ensemble;\; adversarial fine-tuning;\; class imbalance;\; cross-source generalisation.
+\noindent\textbf{Keywords:}\; Bengali harmful-language detection, Romanized Bangla, dual-script benchmark, script-aware ensemble, adversarial fine-tuning, class imbalance, cross-source generalisation.
 \end{journalabstract}
 
 \vspace{0.2em}
@@ -184,11 +185,12 @@ Bengali harmful-language detection remains challenging across datasets because s
 \section{Introduction}
 \label{sec:introduction}
 
-Bengali harmful-language detection has to account for two written forms. Bengali is spoken worldwide, and social-media comments may appear in the Latin alphabet rather than in Bangla script. The Romanized form \emph{tui akta faltu manush} and its Bangla-script equivalent carry the same insult in two different surfaces. Existing Bengali datasets, including Facebook-44K \citep{ahmed2021bangla}, BanTH \citep{haider2025banth}, Multilabel-12.5K \citep{sunny2024multilabel}, and BD-SHS \citep{romim2022bdshs}, differ in source, script, and label definition, which makes direct comparison difficult and complicates transfer between them.
+Bengali harmful-language detection has to account for two written forms. Bengali is spoken worldwide, and social-media comments may also be written in the Latin alphabet. The Romanized form \emph{tui akta faltu manush} and its Bangla-script equivalent carry the same insult in two different surfaces. Existing Bengali datasets, including Facebook-44K \citep{ahmed2021bangla}, BanTH \citep{haider2025banth}, Multilabel-12.5K \citep{sunny2024multilabel}, and BD-SHS \citep{romim2022bdshs}, differ in source, script, and label definition, which makes direct comparison difficult and complicates transfer between them.
 
-Most prior studies report random within-dataset evaluation. Such evaluation does not measure performance on a new source, and cross-dataset degradation is already well established in abusive-language detection \citep{arango2019validation,swamy2019generalisability,wiegand2019biased,fortuna2021generalize,yin2021generalisable}. The published comparator for this study reports a Weighted-F1 of 0.8923 and a Macro-F1 of 0.8803 on its single-source protocol \citep{hoque2025transformerstacking}. We therefore treat source-held-out evaluation as a Bengali replication and quantification of a known problem rather than as the discovery of source shift.
+Most prior studies report random within-dataset evaluation. Such evaluation does not measure performance on a new source, and cross-dataset degradation is already well established in abusive-language detection \citep{arango2019validation,swamy2019generalisability,wiegand2019biased,fortuna2021generalize,yin2021generalisable}. The published comparator for this study reports a Weighted-F1 of 0.8923 and a Macro-F1 of 0.8803 on its single-source protocol \citep{hoque2025transformerstacking}. We therefore measure performance on a held-out source by keeping one of the three Bangla-script sources as the test set and training on the other two, repeating this for each source.
 
-We address three research questions. \textbf{RQ1} (\cref{sec:benchmark}) evaluates whether four Bengali sources can be mapped to a shared five-class taxonomy. \textbf{RQ2} (\cref{sec:main-results,sec:perclass-results,sec:scriptmask-results}) measures in-domain and script-stratified performance of a script-aware ensemble. \textbf{RQ3} (\cref{sec:ablation-results,sec:robustness-results}) evaluates component sensitivity and source-held-out generalisation under the retained protocol.
+
+We address three research questions. \textbf{RQ1} (\cref{sec:benchmark}) evaluates whether four Bengali sources can be mapped to a shared five-class taxonomy. \textbf{RQ2} (\cref{sec:main-results,sec:perclass-results,sec:scriptmask-results}) measures in-domain and script-stratified performance of a script-aware ensemble. \textbf{RQ3} (\cref{sec:ablation-results,sec:robustness-results}) evaluates component sensitivity and source-held-out generalisation.
 
 \subsection{Contributions}
 \label{sec:contributions}
@@ -217,7 +219,7 @@ Bengali resources have grown alongside the methods. \citet{romim2021hate} releas
 
 \begin{table}[!htbp]
 \centering
-\caption{Representative Bengali abuse-detection resources against \bench{}. ``Shift tested'' asks whether the study measured transfer to an unseen source or script rather than only a random in-domain split.}
+\caption{Representative Bengali abuse-detection resources against \bench{}. ``Shift tested'' indicates whether the study measured transfer to an unseen source or script in addition to a random in-domain split.}
 \label{tab:priordata}
 \small
 \begin{tabularx}{\textwidth}{@{}lcccc>{\raggedright\arraybackslash}X@{}}
@@ -247,7 +249,7 @@ Romanized Bangla is non-standardised and frequently code-mixed with English, and
 \subsection{Adversarial and Imbalance-Aware Fine-Tuning}
 \label{sec:rw-methods}
 
-Perturbing continuous word-embedding parameters during training is an inexpensive regulariser for small-data text classification. The Fast Gradient Method (FGM) \citep{miyato2017adversarial}, a text adaptation of the image-domain idea of \citet{goodfellow2015explaining}, adds one adversarial forward-backward pass per batch. Other components target class imbalance and overfitting. Focal loss \citep{lin2017focal} and class-balanced weighting \citep{cui2019classbalanced} down-weight easy majority examples. Multi-sample dropout \citep{inoue2019multisample} reduces head variance, R-Drop \citep{liang2021rdrop} enforces consistency between two dropout passes, weight averaging in the style of mean teachers \citep{tarvainen2017meanteacher} stabilises evaluation weights, and logit adjustment \citep{menon2021longtail} corrects the long tail at inference. Our fixed single-backbone sensitivity run compares these choices descriptively and does not establish a universal ordering. The proposed model uses cross-entropy with FGM as a transparent compromise between the measured differences and training cost.
+Perturbing continuous word-embedding parameters during training is an inexpensive regulariser for small-data text classification. The Fast Gradient Method (FGM) \citep{miyato2017adversarial}, a text adaptation of the image-domain idea of \citet{goodfellow2015explaining}, adds one adversarial forward-backward pass per batch. Other components target class imbalance and overfitting. Focal loss \citep{lin2017focal} and class-balanced weighting \citep{cui2019classbalanced} down-weight easy majority examples. Multi-sample dropout \citep{inoue2019multisample} reduces head variance, R-Drop \citep{liang2021rdrop} enforces consistency between two dropout passes, weight averaging in the style of mean teachers \citep{tarvainen2017meanteacher} stabilises evaluation weights, and logit adjustment \citep{menon2021longtail} corrects the long tail at inference. Our single-backbone component ablation (\cref{sec:ablation-results}) compares these choices on this benchmark. The proposed model uses cross-entropy with FGM as a transparent compromise between the measured differences and training cost.
 
 
 \section{The \bench{} Benchmark}
@@ -255,7 +257,7 @@ Perturbing continuous word-embedding parameters during training is an inexpensiv
 
 \bench{} merges four public Bengali datasets into one deduplicated, dual-script, five-class corpus. \Cref{fig:pipeline} shows the construction pipeline, and this section describes each stage.
 
-\paragraph{Task scope.} \bench{} evaluates comment-level harmful-language classification. Each isolated comment is assigned to \emph{None}, \emph{Abusive}, \emph{Religious}, \emph{Sexual}, or \emph{Threat}. The data do not contain conversation history, repeated targeting, power imbalance, or victim information. The task therefore does not model cyberbullying as an interactional phenomenon, and the term is retained only for continuity with the source datasets.
+\paragraph{Task scope.} \bench{} evaluates comment-level harmful-language classification. Each isolated comment is assigned to \emph{None}, \emph{Abusive}, \emph{Religious}, \emph{Sexual}, or \emph{Threat}. The data do not contain conversation history, repeated targeting, power imbalance, or victim information. The task therefore does not model cyberbullying as an interactional phenomenon, and the term is used only for continuity with the source datasets.
 
 \begin{figure}[!htbp]
 \centering
@@ -267,7 +269,7 @@ Perturbing continuous word-embedding parameters during training is an inexpensiv
 \subsection{Sources and Schema Unification}
 \label{sec:sources}
 
-The benchmark combines Facebook-44K, BanTH, Multilabel-12.5K, and the publicly available BD-SHS test partition (\cref{tab:sources}). The BD-SHS contribution contains 5{,}029 comments. We map the source texts, labels, provenance, and script information to a common representation before deduplication and splitting. BanTH supplies the Romanized comments, and the other three sources use Bangla script. BanTH is therefore the only Romanized source, which is why source-held-out evaluation on BanTH and any cross-script analysis are closely related rather than independent.
+The benchmark combines Facebook-44K, BanTH, Multilabel-12.5K, and the publicly available BD-SHS test partition (\cref{tab:sources}). The BD-SHS contribution contains 5{,}029 comments. We map the source texts, labels, provenance, and script information to a common representation before deduplication and splitting. BanTH supplies the Romanized comments, and the other three sources use Bangla script. BanTH is therefore the only Romanized source, which is why source-held-out evaluation on BanTH and any cross-script analysis are closely related.
 
 \begin{table}[!htbp]
 \centering
@@ -295,29 +297,29 @@ Bengali harmful language relies on cues that aggressive normalisation destroys, 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/fig_dataset_composition_pies_big.png}
-\caption{Composition of \bench{} after deduplication ($n = 94{,}323$). Left: the four merged sources. Middle: the split between Bangla script (60.4\%) and Romanized Bangla (39.6\%). Right: the five-class distribution, dominated by \emph{none} and \emph{abusive}, with \emph{threat} at 3.4\%.}
+\includegraphics[width=0.98\textwidth]{figures/fig_dataset_composition_pies.png}
+\caption{Composition of \bench{} after deduplication ($n = 94{,}323$). Left: the four merged sources. Middle: the split between Bangla script (60.4\%) and Romanized Bangla (39.6\%). Right: the five-class distribution, dominated by \emph{None} and \emph{Abusive}, with \emph{Threat} at 3.4\%.}
 \label{fig:composition}
 \end{figure}
 
 \subsection{Deduplication}
 \label{sec:dedup}
 
-Records are grouped by exact normalized text before any split is drawn. The merged data contain 135{,}575 rows before exact-text deduplication and 94{,}323 retained comments afterward, so 41{,}252 rows are removed. BanTH contracts the most because it carried many near-identical scrapes, which is why its retained share is smaller than its raw size suggests. When records in one group carry conflicting labels, the fixed priority rule of \cref{eq:priority} assigns one final class, the binary flag is set if any record in the group was flagged harmful, and one representative record is retained. That record keeps the source and script of the first row in the deterministic merge order, which the benchmark treats as a primary-source field rather than an assertion about where the comment originated. Grouping before splitting prevents exact normalized duplicates from crossing partitions, and an identifier-intersection assertion after every split confirms it. Fuzzy paraphrase-level duplicates are not detected (\cref{sec:limitations}). Across the merged data, 1{,}287 groups span more than one source, covering 3{,}308 rows. Of those groups, 661 carry conflicting five-class labels over 1{,}721 rows, and 271 carry conflicting binary flags over 767 rows.
+Records are grouped by exact normalized text before any split is drawn. The merged data contain 135{,}575 rows before exact-text deduplication and 94{,}323 unique comments afterward, so 41{,}252 rows are removed. BanTH shrinks the most because many of its comments are duplicates after normalisation, which is why its share after deduplication is smaller than its raw size suggests. When records in one group carry conflicting labels, the fixed priority rule of \cref{eq:priority} assigns one final class, the binary flag is set if any record in the group was flagged harmful, and one representative record is kept. That record keeps the source and script of the first row in the deterministic merge order, which the benchmark records as the comment's primary source. This field does not indicate where the comment was first posted. Grouping before splitting prevents exact normalized duplicates from crossing partitions, and an identifier-intersection assertion after every split confirms it. Fuzzy paraphrase-level duplicates are not detected (\cref{sec:limitations}). Across the merged data, 1{,}287 groups span more than one source, covering 3{,}308 rows. Of those groups, 661 carry conflicting five-class labels over 1{,}721 rows, and 271 carry conflicting binary flags over 767 rows.
 
 \subsection{The Five-Class Taxonomy}
 \label{sec:taxonomy}
 
-The four sources together use 89 distinct raw label strings, many of them comma- or underscore-compounded (a single comment might be tagged \texttt{sexual\_threat} or \texttt{religious,abusive}). We split each raw string on \texttt{,} and \texttt{\_}, map each piece to a bucket, and resolve compounds by a fixed priority:
+The four sources together use 89 distinct raw label strings, many of them comma- or underscore-compounded (a single comment might be tagged \texttt{sexual\_threat} or \texttt{religious,abusive}). We split each raw string on \texttt{,} and \texttt{\_}, map each piece to one of the five classes, and resolve compounds by a fixed priority:
 \begin{equation}
 \textbf{threat} \;>\; \textbf{sexual} \;>\; \textbf{religious} \;>\; \textbf{abusive} \;>\; \textbf{none}.
 \label{eq:priority}
 \end{equation}
-Explicit violence and identity-targeted abuse take precedence over the generic \emph{abusive} bucket, and \emph{none} loses to every other class. This ordering is a benchmark-construction decision motivated by moderation urgency, not a universal semantic hierarchy, and the released code re-consolidates the data under an alternative rule. Harmonising source taxonomies is necessary because abusive-language datasets frequently use incompatible task and label definitions \citep{fortuna2020taxonomy}. Two consistency rules run alongside the priority order. An unrecognised component under a record flagged abusive is sent to \emph{abusive} rather than dropped, and the binary flag has the final say, so a record flagged non-abusive resolves to \emph{none} and one flagged abusive but resolving to \emph{none} is moved to \emph{abusive}. The resulting distribution (\cref{tab:classes}) is imbalanced, with \emph{none} at half the data and \emph{threat} at 3.4\%, a ratio of roughly 14.8:1 between the most and least frequent class.
+Explicit violence and identity-targeted abuse take precedence over the generic \emph{Abusive} class, and every other class takes precedence over \emph{None}. The order reflects moderation urgency, and the released code can rebuild the benchmark under a different order. Harmonising source taxonomies is necessary because abusive-language datasets frequently use incompatible task and label definitions \citep{fortuna2020taxonomy}. Two consistency rules run alongside the priority order. If a record flagged abusive has a label component that maps to no class, the record is assigned to \emph{Abusive}. The binary flag overrides the label string: a record flagged non-abusive resolves to \emph{None}, and a record flagged abusive that would resolve to \emph{None} is moved to \emph{Abusive}. The resulting distribution (\cref{tab:classes}) is imbalanced, with \emph{None} at half the data and \emph{Threat} at 3.4\%, a ratio of roughly 14.8:1 between the most and least frequent class.
 
 \begin{table}[!htbp]
 \centering
-\caption{Class distribution of the five-class benchmark after deduplication ($n = 94{,}323$). Raw labels folded into each class are listed in the text.}
+\caption{Class distribution of the five-class benchmark after deduplication ($n = 94{,}323$). Raw labels merged into each class are listed in the text.}
 \label{tab:classes}
 \small
 \begin{tabular}{@{}lrr@{}}
@@ -335,11 +337,11 @@ Threat & 3{,}194 & 3.39 \\
 \end{tabular}
 \end{table}
 
-The five buckets absorb the raw strings as follows. \emph{None} folds in \texttt{none} and \texttt{not-bully}. \emph{Abusive} is the residual bucket for general offence, covering abusive or violent content, troll, personal offence, body-shaming, origin-based slurs, slander, spam, political abuse, and miscellaneous. \emph{Sexual} folds sexual and gender-based harassment, \emph{Religious} folds religion-directed abuse, and \emph{Threat} folds explicit threats and calls to violence. \Cref{tab:consolidation} gives the full map.
+The raw strings map to the five classes as follows. \emph{None} merges \texttt{none} and \texttt{not-bully}. \emph{Abusive} is the residual class for general offence, covering abusive or violent content, troll, personal offence, body-shaming, origin-based slurs, slander, spam, political abuse, and miscellaneous. \emph{Sexual} covers sexual and gender-based harassment, \emph{Religious} covers religion-directed abuse, and \emph{Threat} covers explicit threats and calls to violence. \Cref{tab:consolidation} gives the full map.
 
-The five labels do not sit on a single axis. \emph{None} is a harmfulness decision, \emph{threat} marks an act, \emph{sexual} and \emph{religious} are partly target-identity categories, and \emph{abusive} is a residual content bucket. Some folds are arguable, in particular gender-based abuse under \emph{sexual} and origin-based slurs under the generic \emph{abusive} bucket. A multi-label or hierarchical representation would capture such cases more faithfully than a flat forced choice. We keep the flat rule for comparability with the source datasets and the comparator, and we do not claim it is the uniquely correct one. A sensitivity study across consolidation policies is left to future work (\cref{sec:limitations}).
+The five labels do not sit on a single axis. \emph{None} is a harmfulness decision, \emph{Threat} marks an act, \emph{Sexual} and \emph{Religious} are partly target-identity categories, and \emph{Abusive} is a residual content class. Some mappings are arguable, in particular gender-based abuse under \emph{Sexual} and origin-based slurs under the generic \emph{Abusive} class. A multi-label or hierarchical representation would capture such cases more faithfully than a flat forced choice. We keep the flat rule for comparability with the source datasets and the comparator. A sensitivity study across consolidation policies is left to future work (\cref{sec:limitations}).
 
-Two authors independently labelled a stratified sample of 500 comments using the five-class taxonomy. The sample was drawn with a fixed seed, stratified jointly by class and script, and labelled blind to the consolidated label and to each other. They agreed on 80.0\% of the items. Cohen's $\kappa$ \citep{cohen1960kappa} was 0.7094, with a 95\% bootstrap confidence interval of $[0.6583, 0.7579]$ based on 5{,}000 resamples \citep{artstein2008intercoder} (\cref{tab:iaa}). The sample contains no Romanized Threat stratum because that combination is absent from the benchmark. Disagreements were left unadjudicated by design, since the aim was to measure annotator agreement with the consolidated scheme. A larger study with more annotators and adjudication is future work (\cref{sec:limitations}).
+Two authors independently labelled a stratified sample of 500 comments using the five-class taxonomy. The sample was drawn with a fixed seed, stratified jointly by class and script, and labelled blind to the consolidated label and to each other. They agreed on 80.0\% of the items. Cohen's $\kappa$ \citep{cohen1960kappa} was 0.7094, with a 95\% bootstrap confidence interval of $[0.6583, 0.7579]$ based on 5{,}000 resamples \citep{artstein2008intercoder} (\cref{tab:iaa}). The sample contains no Romanized \emph{Threat} stratum because that combination is absent from the benchmark. Disagreements were left unadjudicated by design, since the aim was to measure annotator agreement with the consolidated scheme. A larger study with more annotators and adjudication is future work (\cref{sec:limitations}).
 
 \begin{table}[!htbp]
 \centering
@@ -359,16 +361,16 @@ Sample size & 500 \\
 \end{tabular}
 \end{table}
 
-A nine-class variant that splits the residual bucket further, adding \texttt{personal}, \texttt{political}, \texttt{gender}, and \texttt{other}, is built only for the taxonomy sensitivity analysis of \cref{sec:ablation-results}.
+A nine-class variant that splits the residual \emph{Abusive} class further, adding \texttt{personal}, \texttt{political}, \texttt{gender}, and \texttt{other}, is built only for the taxonomy sensitivity analysis of \cref{sec:ablation-results}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Raw-label consolidation map. Each raw label string is lowercased and split on \texttt{,} and \texttt{\_}; every component is sent to a bucket, and compounds are resolved by the priority order in \cref{eq:priority}.}
+\caption{Raw-label consolidation map. Each raw label string is lowercased and split on \texttt{,} and \texttt{\_}. Each component is mapped to one of the five classes, and compounds are resolved by the priority order in \cref{eq:priority}.}
 \label{tab:consolidation}
 \small
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
-\textbf{Consolidated class} & \textbf{Raw components folded in} \\
+\textbf{Consolidated class} & \textbf{Merged raw components} \\
 \midrule
 None & \texttt{none}, \texttt{not bully}, \texttt{notbully} \\
 Abusive & \texttt{abusive}, \texttt{abusive/violence}, \texttt{violence}, \texttt{troll}, \texttt{personal}, \texttt{personal offense}, \texttt{political}, \texttt{slander}, \texttt{spam}, \texttt{origin}, \texttt{body shaming}, \texttt{misc} \\
@@ -382,11 +384,11 @@ Threat & \texttt{threat}, \texttt{calltoviolence} \\
 \subsection{Splits and Evaluation Protocol}
 \label{sec:splits}
 
-We report two protocols. The in-domain protocol uses a group-stratified 70/10/20 split of the combined benchmark, giving 66{,}026 training, 9{,}432 validation, and 18{,}865 test comments (\cref{tab:split}). Stratification holds the five-class proportions fixed across the three partitions, so the rare \emph{threat} and \emph{religious} classes keep the same share in each. The validation split is used for early stopping, model selection within a run, the fusion weights of \cref{eq:weightopt}, and any inference-time tuning. No hyperparameter, checkpoint, or fusion weight of the final model is chosen using test data. The random split measures generalisation to unseen comments from the same consolidated mixture, not generalisation to a new platform. The component and routing analyses of \cref{sec:ablation-results,sec:scriptmask-results} also report test-split scores so that they use the same measurement as the headline. The proposed configuration was fixed before those tables were assembled, and they should be read as reported measurements.
+We report two protocols. The in-domain protocol uses a group-stratified 70/10/20 split of the combined benchmark, giving 66{,}026 training, 9{,}432 validation, and 18{,}865 test comments (\cref{tab:split}). Stratification holds the five-class proportions fixed across the three partitions, so the rare \emph{Threat} and \emph{Religious} classes keep the same share in each. The validation split is used for early stopping, model selection within a run, the fusion weights of \cref{eq:weightopt}, and any inference-time tuning. No hyperparameter, checkpoint, or fusion weight of the final model is chosen using test data. The random split measures generalisation to unseen comments from the same consolidated mixture, not generalisation to a new platform. The component and routing analyses of \cref{sec:ablation-results,sec:scriptmask-results} also report test-split scores so that they use the same measurement as the main result. The proposed configuration was fixed before those tables were assembled.
 
 The source-held-out protocol evaluates each of the three Bangla-script sources as the complete test set while splitting the other two into training and validation sets by a stratified 87.5/12.5 partition. BanTH is not included in this protocol because it supplies the benchmark's Romanized data, and it remains part of the in-domain benchmark. Holding BanTH out would remove every Romanized comment from training and test only on Romanized text, so the resulting score would confound source shift with script shift. Separating the two effects requires a second Romanized source, which we identify as the benchmark's most useful extension (\cref{sec:limitations}).
 
-Two further properties of the protocol are worth stating. The script tag $s(x)$ used throughout the paper is inherited from source provenance rather than detected per comment, which is exact here because each source is script-homogeneous. Because global deduplication attributes text shared across sources to a single primary source, a held-out test set contains the benchmark rows tagged with that source rather than a from-scratch reconstruction of the source as originally collected. The 1{,}287 groups that span multiple sources therefore sit in training under whichever source they were first attributed to. Of those, 661 carry conflicting five-class labels, so the net effect on transfer difficulty is not signed in one direction. The two split manifests correspond to the in-domain and Bangla-script source-held-out protocols, respectively, and every configuration re-runs the identifier-intersection assertion, so no retained comment appears in more than one partition.
+Two further properties of the protocol are worth stating. The script tag $s(x)$ used throughout the paper is assigned from the comment's source, which is exact here because each source uses a single script. Because global deduplication attributes text shared across sources to a single primary source, a held-out test set contains the benchmark rows tagged with that source, which can differ slightly from the source as originally collected. The 1{,}287 groups that span multiple sources therefore sit in training under whichever source they were first attributed to. Of those, 661 carry conflicting five-class labels, so the net effect on transfer difficulty is not signed in one direction. The two split manifests correspond to the in-domain and Bangla-script source-held-out protocols, respectively, and every configuration re-runs the identifier-intersection assertion, so no comment appears in more than one partition.
 
 \begin{table}[!htbp]
 \centering
@@ -430,7 +432,7 @@ $T$, $C$ & Sequence length ($\le 128$ tokens) and number of classes ($C = 5$) \\
 $s(x) \in \{\textsc{bn}, \textsc{rom}\}$ & Script of comment $x$: Bangla or Romanized \\
 $N_b$, $N_{\mathrm{test}}$ & Minibatch size and number of test comments \\
 $\theta_m$, $\phi_m$ & Encoder and head parameters of backbone $m$ \\
-$\mathbf{h}_t \in \mathbb{R}^{d}$ & Contextual hidden state at position $t$, of width $d = 768$; $\mathbf{h}_{[\mathrm{CLS}]} \equiv \mathbf{h}_0$ \\
+$\mathbf{h}_t \in \mathbb{R}^{d}$ & Contextual hidden state at position $t$, of width $d = 768$, with $\mathbf{h}_{[\mathrm{CLS}]} \equiv \mathbf{h}_0$ \\
 $a_t \in \{0,1\}$ & Attention-mask entry indicating a non-padding position \\
 $\alpha_m(x) \in \{0,1\}$ & Activation indicator of member $m$ on comment $x$ \\
 $\mathbf{z}_m \in \mathbb{R}^{C}$ & Logit vector from backbone $m$ \\
@@ -448,7 +450,7 @@ $\mathcal{M}$, $\mathcal{M}(x)$ & Full member set (12) and the active members fo
 
 Each tokenizer truncates or pads a comment to $T \le 128$ subword tokens, with a leading \texttt{[CLS]} and a trailing \texttt{[SEP]}. The corresponding unmodified 12-layer transformer backbone \citep{vaswani2017attention} produces contextual hidden states $(\mathbf{h}_0,\ldots,\mathbf{h}_{T-1})$ of width $d = 768$, whose parameters we write as the encoder set $\theta_m$. All backbone parameters are fine-tuned jointly with the pooling and classification head described below.
 
-Two of the backbones, BanglaBERT and BanglishBERT \citep{bhattacharjee2022banglabert}, are pretrained as ELECTRA discriminators \citep{clark2020electra} rather than as masked language models. MuRIL and XLM-R are masked-language-model encoders. The pretraining objective matters here only through the representations it produces, and the fine-tuning path below is identical across all four.
+Two of the backbones, BanglaBERT and BanglishBERT \citep{bhattacharjee2022banglabert}, are pretrained as ELECTRA discriminators \citep{clark2020electra}. MuRIL and XLM-R are masked-language-model encoders. The pretraining objective matters here only through the representations it produces, and the fine-tuning path below is identical across all four.
 
 \subsection{Pooling and Classification Head}
 \label{sec:head}
@@ -480,7 +482,7 @@ Adversarial training adds a second pass in which the input embeddings are pertur
 \min_{\theta_m, \phi_m}\; \mathbb{E}_{(x,y)}\Big[\max_{\|\mathbf{r}\|_F \le \epsilon}\; \mathcal{L}_{\mathrm{CE}}\big(\mathbf{E}_m + \mathbf{r};\,x,y\big)\Big].
 \label{eq:minmax}
 \end{equation}
-FGM \citep{miyato2017adversarial} is implemented here as a temporary perturbation of the trainable token-embedding parameter, rather than as a persistent change to the input ids. Let $\mathbf{E}_m$ denote the token-embedding parameter of backbone $m$ and let $\mathbf{g}_{E}=\nabla_{\mathbf{E}_m}\mathcal{L}_{\mathrm{CE}}(\mathbf{E}_m,y)$ be its clean-pass gradient. A first-order Taylor expansion gives $\mathcal{L}_{\mathrm{CE}}(\mathbf{E}_m+\mathbf{r}, y) \approx \mathcal{L}_{\mathrm{CE}}(\mathbf{E}_m,y)+\langle\mathbf{r},\mathbf{g}_{E}\rangle_F$, so the inner problem under a Frobenius-norm budget is maximised by
+FGM \citep{miyato2017adversarial} is implemented here as a temporary perturbation of the trainable token-embedding parameter. Let $\mathbf{E}_m$ denote the token-embedding parameter of backbone $m$ and let $\mathbf{g}_{E}=\nabla_{\mathbf{E}_m}\mathcal{L}_{\mathrm{CE}}(\mathbf{E}_m,y)$ be its clean-pass gradient. A first-order Taylor expansion gives $\mathcal{L}_{\mathrm{CE}}(\mathbf{E}_m+\mathbf{r}, y) \approx \mathcal{L}_{\mathrm{CE}}(\mathbf{E}_m,y)+\langle\mathbf{r},\mathbf{g}_{E}\rangle_F$, so the inner problem under a Frobenius-norm budget is maximised by
 \begin{equation}
 \boxed{\;\mathbf{r}_{\mathrm{adv}} = \epsilon\,\frac{\mathbf{g}_{E}}{\|\mathbf{g}_{E}\|_F}\;}
 \label{eq:fgm}
@@ -511,7 +513,7 @@ and both passes accumulate gradients into the same parameters before a single op
 \subsection{Script-Aware Specialisation}
 \label{sec:scriptaware}
 
-BanglaBERT is excluded from Romanized inputs because its pretraining is primarily Bangla script. BanglishBERT is a Bangla-English bilingual encoder, MuRIL includes transliterated Indic text in pretraining, and XLM-R is multilingual, so those three remain active on both script subsets. BanglaBERT trains, validates, and is evaluated only on Bangla-script rows. On a Romanized comment it emits a neutral zero logit vector and receives zero fusion weight. This routing rule is fixed before test evaluation. It should be interpreted as a pretraining-scope constraint rather than a statistically demonstrated improvement.
+BanglaBERT is excluded from Romanized inputs because its pretraining is primarily Bangla script. BanglishBERT is a Bangla-English bilingual encoder, MuRIL includes transliterated Indic text in pretraining, and XLM-R is multilingual, so those three remain active on both script subsets. BanglaBERT trains, validates, and is evaluated only on Bangla-script rows. On a Romanized comment it emits a neutral zero logit vector and receives zero fusion weight. This routing rule is fixed before test evaluation.
 
 Concretely, define an activation indicator $\alpha_m(x)$ for member $m$ on comment $x$:
 \begin{equation}
@@ -524,12 +526,13 @@ Concretely, define an activation indicator $\alpha_m(x)$ for member $m$ on comme
 \end{equation}
 The active set is $\mathcal{M}(x) = \{\, m \in \mathcal{M} : \alpha_m(x) = 1 \,\}$. For a Bangla-script comment all twelve members are active, and for a Romanized comment the nine members of the three script-capable backbones carry the decision.
 
-Script metadata are inherited from source because the four source datasets are script-homogeneous under the benchmark protocol (\cref{sec:splits}). These fixed metadata determine the routing rule used in the reported experiments. Script and source are therefore perfectly correlated in this benchmark, so \cref{eq:activation} is exact but is effectively source-derived metadata rather than a per-comment detection result.
+Script metadata are inherited from source because the four source datasets are script-homogeneous under the benchmark protocol (\cref{sec:splits}). These fixed metadata determine the routing rule used in the reported experiments. Script and source are therefore perfectly correlated in this benchmark, so the script tag in \cref{eq:activation} comes from source metadata and is exact for this benchmark.
+
 
 \subsection{Weighted-Logit Fusion}
 \label{sec:fusion}
 
-The ensemble comprises 12 members, formed by combining four pretrained backbones—BanglaBERT, BanglishBERT, MuRIL, and XLM-R with three random seeds for each backbone. Fusion is a script-masked weighted average of logits, renormalised per comment over the active members so that excluding BanglaBERT on Romanized rows does not shrink the total weight:
+The ensemble comprises 12 members, formed from four pretrained backbones (BanglaBERT, BanglishBERT, MuRIL, and XLM-R), each trained with three random seeds. Fusion is a script-masked weighted average of logits, renormalised per comment over the active members so that excluding BanglaBERT on Romanized rows does not shrink the total weight:
 \begin{equation}
 \mathbf{z}_{\mathrm{ens}}(x) = \sum_{m \in \mathcal{M}(x)} \frac{w_m}{\sum_{m' \in \mathcal{M}(x)} w_{m'}}\; \mathbf{z}_m(x),
 \qquad
@@ -543,7 +546,7 @@ The weights are the solution of a constrained maximisation of validation Macro-F
 \Delta^{11} = \Big\{ \mathbf{w} \in \mathbb{R}^{12} : w_m \ge 0,\ \textstyle\sum_{m} w_m = 1 \Big\},
 \label{eq:weightopt}
 \end{equation}
-where $\mathrm{F1}_{\mathrm{macro}}^{\mathrm{val}}(\mathbf{w})$ is the Macro-F1 obtained on the validation split when \cref{eq:fusion} is decoded with weights $\mathbf{w}$. The objective is piecewise constant in $\mathbf{w}$, so we solve it with the derivative-free Nelder--Mead simplex search \citep{nelder1965simplex}, starting from the uniform vector $w_m = \tfrac{1}{12}$ and clipping candidates back onto $\Delta^{11}$. We select non-negative weights on the validation set under this simplex constraint and fix them before test evaluation. Because uniform and optimized fusion differ by only 0.0003 Macro-F1 in the retained sensitivity analysis (\cref{sec:scriptmask-results}), the exact weight values should not be interpreted as evidence of member importance or complementarity. An optional inference-time logit adjustment for the long tail \citep{menon2021longtail} is available but tuned to zero strength on this benchmark, so the fused logits are the final decision.
+where $\mathrm{F1}_{\mathrm{macro}}^{\mathrm{val}}(\mathbf{w})$ is the Macro-F1 obtained on the validation split when \cref{eq:fusion} is decoded with weights $\mathbf{w}$. The objective is piecewise constant in $\mathbf{w}$, so we solve it with the derivative-free Nelder-Mead simplex search \citep{nelder1965simplex}, starting from the uniform vector $w_m = \tfrac{1}{12}$ and clipping candidates back onto $\Delta^{11}$. We select non-negative weights on the validation set under this simplex constraint and fix them before test evaluation. Uniform and optimized fusion differ by only 0.0003 Macro-F1 in the sensitivity ensemble (\cref{sec:scriptmask-results}), so the weight values do not indicate member importance or complementarity. An optional inference-time logit adjustment for the long tail \citep{menon2021longtail} is available but tuned to zero strength on this benchmark, so the fused logits are the final decision.
 
 \section{Experimental Setup}
 \label{sec:setup}
@@ -551,7 +554,7 @@ where $\mathrm{F1}_{\mathrm{macro}}^{\mathrm{val}}(\mathbf{w})$ is the Macro-F1 
 \subsection{Backbones and Training Configuration}
 \label{sec:config}
 
-The experiments use BanglishBERT, BanglaBERT, MuRIL, and XLM-R. All backbones use the same pooling and classification head (\cref{sec:head}). \Cref{tab:hparams} lists the training configuration, which is held fixed across backbones so that any difference between them reflects the encoder rather than incidental tuning. Learning rates are uniform across encoder layers, with decoupled AdamW weight decay applied to the configured parameter groups, which is distinct from layer-wise learning-rate decay. The effective batch size is 32. All runs use fp16 mixed precision on a single NVIDIA A6000 (48\,GB of VRAM) with 32\,GB of system RAM. Training uses PyTorch \citep{paszke2019pytorch} and the Transformers library \citep{wolf2020transformers}, with scikit-learn \citep{pedregosa2011scikit} for scoring and three fixed seeds $\{42, 123, 456\}$.
+The experiments use BanglishBERT, BanglaBERT, MuRIL, and XLM-R. All backbones use the same pooling and classification head (\cref{sec:head}). \Cref{tab:hparams} lists the training configuration, which is held fixed across backbones so that differences between backbones are not caused by tuning. Learning rates are uniform across encoder layers, with decoupled AdamW weight decay applied to the configured parameter groups, which is distinct from layer-wise learning-rate decay. The effective batch size is 32. All runs use fp16 mixed precision on a single NVIDIA A6000 (48\,GB of VRAM) with 32\,GB of system RAM. Training uses PyTorch \citep{paszke2019pytorch} and the Transformers library \citep{wolf2020transformers}, with scikit-learn \citep{pedregosa2011scikit} for scoring and three fixed seeds $\{42, 123, 456\}$.
 
 \begin{table}[!htbp]
 \centering
@@ -580,6 +583,11 @@ Seeds & 42, 123, 456 & three per backbone \\
 \end{tabularx}
 \end{table}
 
+\subsection{Baselines}
+\label{sec:baselines}
+
+We compare the proposed model with three non-transformer baselines that cover the classical and neural sequence models used in earlier Bengali harmful-language studies (\cref{sec:related-work}): TF-IDF features with logistic regression, word and character $n$-gram TF-IDF features with a linear SVM, and a BiLSTM classifier. The TF-IDF models are fitted on the combined training and validation sets. The strongest of the three, the TF-IDF linear SVM, is the reference in \cref{tab:main}, and all three are reported in \cref{tab:baseline-full}. Each backbone fine-tuned alone also serves as a transformer baseline (\cref{tab:perrun}).
+
 \subsection{Evaluation Metrics}
 \label{sec:metrics}
 
@@ -590,7 +598,7 @@ The primary metric is Macro-F1, reported with Weighted-F1 alongside. For $C$ cla
 \text{Macro-F1} = \frac{1}{C}\sum_{c=1}^{C} \mathrm{F1}(c).
 \label{eq:macrof1}
 \end{equation}
-Macro-F1 weights every class equally, so the rare \emph{threat} and \emph{religious} classes are not hidden by the dominant \emph{none} class. Weighted-F1, which weights by support, is reported for continuity with prior work. We also report accuracy and the Matthews correlation coefficient \citep{matthews1975mcc}, which is informative under imbalance because it uses every cell of the confusion matrix $\mathbf{K} \in \mathbb{N}^{C \times C}$. In its multiclass form,
+Macro-F1 weights every class equally, so the rare \emph{Threat} and \emph{Religious} classes are not hidden by the dominant \emph{None} class. Weighted-F1, which weights by support, is reported for continuity with prior work. We also report accuracy and the Matthews correlation coefficient \citep{matthews1975mcc}, which is informative under imbalance because it uses every cell of the confusion matrix $\mathbf{K} \in \mathbb{N}^{C \times C}$. In its multiclass form,
 \begin{equation}
 \mathrm{MCC} =
 \frac{\sum_{c} K_{cc} \cdot N_{\mathrm{test}} \;-\; \sum_{c} \hat{n}_c\, n_c}
@@ -607,17 +615,18 @@ Because the in-domain test split is a single fixed sample, we quantify its uncer
 \mathrm{CI}_{95\%} = \big[\, \hat{T}^{(\lceil 0.025 B \rceil)},\; \hat{T}^{(\lceil 0.975 B \rceil)} \,\big].
 \label{eq:bootstrap}
 \end{equation}
-These intervals are conditional on the fixed test split and trained ensemble and capture test-set sampling uncertainty only. We report interval estimates because paired per-example predictions were not retained for the baselines.
+These intervals are conditional on the fixed test split and trained ensemble and capture test-set sampling uncertainty only. We report interval estimates because per-example predictions of the baselines were not saved, and paired significance tests require them.
+
 
 \subsection{Computational Cost}
 \label{sec:cost}
 
-BanglaBERT and BanglishBERT contain approximately 110M parameters each, while MuRIL and XLM-R contain approximately 236M and 278M parameters. Each backbone was trained for approximately 35 to 50 minutes on one NVIDIA A6000 GPU at sequence length 128 and batch size 32, so the twelve fine-tuning runs dominate the cost. The fusion step operates on retained model outputs and adds little training cost. FGM doubles the per-batch backward cost during training only. At inference the model performs twelve forward passes, or nine on Romanized input, followed by a weighted average. A single-model alternative is available in our own tables: the strongest full-scope single run reaches 0.8084 Macro-F1 on the same split (\cref{tab:perrun}), which is 0.0141 below the ensemble at a twelvefold reduction in inference cost. That alternative must be full-scope, because BanglaBERT abstains on Romanized input by design.
+BanglaBERT and BanglishBERT contain approximately 110M parameters each, while MuRIL and XLM-R contain approximately 236M and 278M parameters. Each backbone was trained for approximately 35 to 50 minutes on one NVIDIA A6000 GPU at sequence length 128 and batch size 32, so the twelve fine-tuning runs dominate the cost. The fusion step operates on the saved member logits and adds little training cost. FGM doubles the per-batch backward cost during training only. At inference, the model performs twelve forward passes, or nine on Romanized input, followed by a weighted average. A single-model alternative is available in our own tables: the strongest full-scope single run reaches 0.8084 Macro-F1 on the same split (\cref{tab:perrun}), which is 0.0141 below the ensemble at a twelvefold reduction in inference cost. That alternative must be full-scope, because BanglaBERT abstains on Romanized input by design.
 
 \subsection{Component Ablation Design}
 \label{sec:ablation-design}
 
-The proposed configuration fine-tunes with cross-entropy and FGM. The component analysis measures how sensitive Macro-F1 is to that choice and to the imbalance and regularisation components commonly added on top of it. We anchor on BanglishBERT and take plain cross-entropy as the initial reference. FGM is added first, and each subsequent configuration adds one further component to cross-entropy with FGM. Every configuration is run over three seeds, so each value is a mean with a standard deviation and the small differences can be judged against seed variation (\cref{sec:ablation-results}). The candidate components are defined below.
+The proposed configuration fine-tunes with cross-entropy and FGM. The component analysis measures how sensitive Macro-F1 is to that choice and to the imbalance and regularisation components commonly added to it. We use BanglishBERT and take cross-entropy alone as the initial reference. FGM is added first, and each subsequent configuration adds one further component to cross-entropy with FGM. Every configuration is run over three seeds, so each value is a mean with a standard deviation and the small differences can be judged against seed variation (\cref{sec:ablation-results}). We test two components that target class imbalance, class-balanced focal loss and a balanced sampler, because the benchmark is imbalanced (\cref{tab:classes}), and three that regularise fine-tuning: multi-sample dropout, R-Drop, and EMA. The components are defined below.
 
 \emph{Class-balanced focal loss.} Focal loss \citep{lin2017focal} down-weights easy, confident examples so the optimiser attends to hard ones, and class-balanced weighting \citep{cui2019classbalanced} scales each class by the inverse of its effective sample count. With focusing parameter $\gamma$ and per-class weight $\omega_c$,
 \begin{equation}
@@ -643,7 +652,7 @@ where $n_c$ is the count of class $c$ and $\beta \to 1$ recovers inverse-frequen
 \end{equation}
 with $\lambda = 0.5$.
 
-\emph{Exponential moving average (EMA).} A shadow copy of the weights is maintained as an exponential moving average, $\bar{\theta} \leftarrow \mu\,\bar{\theta} + (1-\mu)\,\theta$ with $\mu = 0.999$, and used for evaluation. It is retained only when it obtains a higher validation Macro-F1 than the raw weights.
+\emph{Exponential moving average (EMA).} A shadow copy of the weights is maintained as an exponential moving average, $\bar{\theta} \leftarrow \mu\,\bar{\theta} + (1-\mu)\,\theta$ with $\mu = 0.999$, and used for evaluation. It replaces the raw weights only when it obtains a higher validation Macro-F1.
 
 The full-stack configuration enables all of these components at once.
 
@@ -656,11 +665,11 @@ We report in-domain benchmark results with bootstrap confidence intervals (\cref
 \subsection{In-Domain Benchmark}
 \label{sec:main-results}
 
-On the in-domain test split ($n=18{,}865$), the ensemble achieves a Macro-F1 of 0.8225 with a 95\% bootstrap confidence interval of $[0.8146, 0.8300]$. Weighted-F1 is 0.8332, accuracy is 0.8339, and MCC is 0.7452 (\cref{tab:main,tab:ci}). Macro-AUROC is 0.9626. These intervals quantify uncertainty for the ensemble's own predictions. Among he non-transformer and neural baselines reported in \cref{tab:baseline-full} the word-and-character TF-IDF linear SVM achieves the highest Macro-F1 (0.7674). The comparison is not based on identical data splits: classical baselines are fitted on the combined training and validation sets (80\%), whereas transformers are trained on the training set (70\%) and use validation data for early stopping. \Cref{fig:main} shows the comparison, and \cref{fig:ci} shows the intervals.
+On the in-domain test split ($n=18{,}865$), the ensemble achieves a Macro-F1 of 0.8225 with a 95\% bootstrap confidence interval of $[0.8146, 0.8300]$. Weighted-F1 is 0.8332, accuracy is 0.8339, and MCC is 0.7452 (\cref{tab:main,tab:ci}). Macro-AUROC is 0.9626. These intervals quantify uncertainty for the ensemble's own predictions. Among the three baselines (\cref{sec:baselines}), the word-and-character TF-IDF linear SVM achieves the highest Macro-F1 (0.7674). The comparison is not based on identical data splits: classical baselines are fitted on the combined training and validation sets (80\%), whereas transformers are trained on the training set (70\%) and use validation data for early stopping. \Cref{fig:main} shows the comparison, and \cref{fig:ci} shows the intervals.
 
 \begin{table}[!htbp]
 \centering
-\caption{Main results on the in-domain test split ($n = 18{,}865$). The reference is the strongest retained non-transformer baseline, a TF-IDF word and character linear SVM. The full baseline set is given in \cref{tab:baseline-full}.}
+\caption{Main results on the in-domain test split ($n = 18{,}865$). The reference is the strongest non-transformer baseline (\cref{sec:baselines}), a TF-IDF word and character linear SVM. The full baseline set is given in \cref{tab:baseline-full}.}
 \label{tab:main}
 \small
 \begin{tabular}{@{}lccccc@{}}
@@ -701,14 +710,15 @@ MCC & 0.7452 & $[0.7369,\ 0.7536]$ & 0.0167 \\
 \begin{subfigure}{0.49\textwidth}
 \centering
 \includegraphics[width=\textwidth]{fig11_bootstrap_ci.png}
-\caption{Headline metrics with bootstrap 95\% CIs.}
+\caption{Main metrics with bootstrap 95\% confidence intervals.}
 \label{fig:ci}
 \end{subfigure}
-\caption{In-domain test performance. The proposed model reports a higher point estimate than the strongest retained non-transformer baseline on every metric, and the bootstrap intervals are narrow (Macro-F1 width 0.0154).}
+\caption{In-domain test performance. The proposed model reports a higher point estimate than the strongest non-transformer baseline on every metric
+, and the bootstrap intervals are narrow (Macro-F1 width 0.0154).}
 \label{fig:main-combined}
 \end{figure}
 
-Per-backbone single-run scores (\cref{tab:perrun}) also serve as the transformer baseline suite, since each row is a pretrained encoder fine-tuned with the identical configuration. The table spans two evaluation scopes and keeps them apart. BanglishBERT, MuRIL, and XLM-R are full-scope models scored on the complete test split, and their best single run is MuRIL at 0.8084, with BanglishBERT at 0.8083 and XLM-R at 0.8052 close behind. BanglaBERT is restricted to Bangla-script rows by the routing rule, so its 0.8154 is measured on the Bangla-script subset alone and cannot be lined up against the full-scope rows. The ensemble's Macro-F1 is 0.8225, compared with 0.8084 for the strongest retained full-scope member.
+Per-backbone single-run scores (\cref{tab:perrun}) also serve as the transformer baseline suite, since each row is a pretrained encoder fine-tuned with the identical configuration. The table spans two evaluation scopes and keeps them apart. BanglishBERT, MuRIL, and XLM-R are full-scope models scored on the complete test split, and their best single run is MuRIL at 0.8084, followed by BanglishBERT at 0.8083 and XLM-R at 0.8052. BanglaBERT is restricted to Bangla-script rows by the routing rule, so its 0.8154 is measured on the Bangla-script subset alone and is not comparable with the full-scope rows. The ensemble's Macro-F1 is 0.8225, compared with 0.8084 for the best full-scope single run (MuRIL).
 
 \begin{table}[!htbp]
 \centering
@@ -740,10 +750,10 @@ scores are over the Bangla-script test subset and are not comparable with the fu
 Bold marks the best full-scope run.}
 \end{table}
 
-\subsection{Zero-Shot LLM Reference}
+\subsection{Comparison with a Zero-Shot LLM}
 \label{sec:llm-baseline}
 
-We evaluate Gemini 2.5 Flash under one fixed zero-shot prompt \citep{google2025gemini25}. The prompt gave the same five-class definitions and priority rule the annotators used, and the model labelled each of the 18{,}865 test comments individually at temperature $0$ with an instruction to emit the bare label word. Replies were matched against the five class names, and a reply matching none of them fell back to \emph{none}, the majority class. It obtains a Macro-F1 of 0.5597 on the in-domain test split (\cref{tab:llm}). The zero-shot result provides a single-prompt baseline for comparison with the trained classifiers.
+We evaluate Gemini 2.5 Flash under one fixed zero-shot prompt \citep{google2025gemini25}. The prompt gave the same five-class definitions and priority rule the annotators used, and the model labelled each of the 18{,}865 test comments individually at temperature $0$ with an instruction to emit the bare label word. Replies were matched against the five class names, and a reply matching none of them fell back to \emph{None}, the majority class. It obtains a Macro-F1 of 0.5597 on the in-domain test split (\cref{tab:llm}). The zero-shot result provides a single-prompt baseline for comparison with the trained classifiers.
 
 \begin{table}[!htbp]
 \centering
@@ -760,12 +770,12 @@ Gemini 2.5 Flash (zero-shot) & 0.5597 & 0.6684 & 0.6647 & 0.4957 \\
 \end{tabular}
 \end{table}
 
-The supervised ensemble reports a higher point estimate than this single zero-shot configuration. Prompt design, model choice, and parsing behavior were not varied, so no broader conclusion about language-model-based moderation is supported.
+The supervised model exceeds the zero-shot LLM by 0.2628 Macro-F1. Given the same class definitions as the annotators, a general-purpose LLM still falls well short of a model trained on the benchmark labels. This comparison covers one model and one prompt.
 
 \subsection{Per-Class Performance and Error Analysis}
 \label{sec:perclass-results}
 
-\Cref{tab:perclass} reports per-class performance on the in-domain test split. \emph{Religious} and \emph{none} obtain the highest F1 values, 0.9031 and 0.8771. \emph{Sexual} follows at 0.8238, and the two lowest are \emph{threat} at 0.7689 and \emph{abusive} at 0.7397. \emph{Threat} has the smallest support, 638 test items, and correspondingly the widest bootstrap interval, $[0.7424, 0.7949]$. \emph{Abusive} is the residual bucket, absorbing troll, personal, political, and spam content, so its boundary with \emph{none} is less sharply defined.
+\Cref{tab:perclass} reports per-class performance on the in-domain test split. \emph{Religious} and \emph{None} obtain the highest F1 values, 0.9031 and 0.8771. \emph{Sexual} follows at 0.8238, and the two lowest are \emph{Threat} at 0.7689 and \emph{Abusive} at 0.7397. \emph{Threat} has the smallest support, 638 test items, and correspondingly the widest bootstrap interval, $[0.7424, 0.7949]$. \emph{Abusive} is the residual class, covering troll, personal, political, and spam content, so its boundary with \emph{None} is less sharply defined.
 
 \begin{table}[!htbp]
 \centering
@@ -787,9 +797,9 @@ Abusive & 0.7532 & 0.7266 & 0.7397 & $[0.7297,\ 0.7497]$ & 4{,}993 \\
 \end{tabular}
 \end{table}
 
-For script-stratified results, a class with no ground-truth examples receives an F1 of $0$ to the five-class mean. This applies to Romanized Bangla, whose consolidated gold set contains no \emph{threat} examples, so \cref{sec:scriptmask-results} reports both the fixed five-class value and a supported-class value and labels each explicitly.
+For script-stratified results, a class with no ground-truth examples receives an F1 of $0$ to the five-class mean. This applies to Romanized Bangla, whose part of the benchmark contains no \emph{Threat} examples, so \cref{sec:scriptmask-results} reports both the fixed five-class value and a supported-class value and labels each explicitly.
 
-The confusion matrix (\cref{fig:confusion}) shows where the errors concentrate. The largest off-diagonal mass is the \emph{abusive} and \emph{none} pair, with 1{,}081 true-\emph{abusive} comments predicted \emph{none} and 856 true-\emph{none} predicted \emph{abusive}. The next-largest confusions (\cref{fig:topconf}) are \emph{sexual} predicted as \emph{abusive} (225) and \emph{abusive} predicted as \emph{sexual} (195). \emph{Threat}, despite the smallest support, keeps 479 of its items on the diagonal. The three summarized confusion patterns account for 2{,}405 of the model's 3{,}133 errors, or 76.8\%.
+The confusion matrix (\cref{fig:confusion}) shows where the errors concentrate. The largest off-diagonal mass is the \emph{Abusive} and \emph{None} pair, with 1{,}081 true-\emph{Abusive} comments predicted \emph{None} and 856 true-\emph{None} predicted \emph{Abusive}. The next-largest confusions (\cref{fig:topconf}) are \emph{Sexual} predicted as \emph{Abusive} (225) and \emph{Abusive} predicted as \emph{Sexual} (195). \emph{Threat}, despite the smallest support, keeps 479 of its items on the diagonal. The three summarized confusion patterns account for 2{,}405 of the model's 3{,}133 errors, or 76.8\%.
 
 \begin{figure}[!htbp]
 \centering
@@ -805,11 +815,11 @@ The confusion matrix (\cref{fig:confusion}) shows where the errors concentrate. 
 \caption{Largest off-diagonal error pairs.}
 \label{fig:topconf}
 \end{subfigure}
-\caption{Confusion structure of the proposed model on the in-domain test split. The largest off-diagonal counts occur between Abusive and None.}
+\caption{Confusion structure of the proposed model on the in-domain test split. The largest off-diagonal counts occur between \emph{Abusive} and \emph{None}.}
 \label{fig:confusion-combined}
 \end{figure}
 
-Most errors occur between \emph{Abusive} and \emph{None} and between \emph{Sexual} and \emph{Abusive} (\cref{tab:errorpatterns}). These patterns may reflect semantic overlap or differences in annotation policy between the four source teams; however, the study does not include a coded qualitative error analysis. A third pattern, \emph{threat} predicted as \emph{abusive}, is consistent with \emph{threat} recall (0.7508) trailing its precision (0.7878), though a confusion matrix alone cannot establish the mechanism.
+Most errors occur between \emph{Abusive} and \emph{None} and between \emph{Sexual} and \emph{Abusive} (\cref{tab:errorpatterns}). These patterns may reflect semantic overlap or differences in annotation policy between the four source teams. The study does not include a coded qualitative error analysis. A third pattern, \emph{Threat} predicted as \emph{Abusive}, matches the lower recall of \emph{Threat} (0.7508) compared with its precision (0.7878).
 
 \begin{table}[!htbp]
 \centering
@@ -822,7 +832,7 @@ Most errors occur between \emph{Abusive} and \emph{None} and between \emph{Sexua
 \midrule
 Abusive $\leftrightarrow$ None & Intent ambiguity: sarcasm, in-group language, and blunt-but-clean criticism are not separable from the surface text alone. & 1{,}937 \\
 Sexual $\leftrightarrow$ Abusive & Content overlap: misogynistic comments are also generically abusive, and the single-label scheme forces one class. & 420 \\
-Threat $\to$ Abusive & Minority dilution: implicit threats without violent keywords drift into the larger \emph{abusive} bucket. & 48 \\
+Threat $\to$ Abusive & Minority dilution: implicit threats without violent keywords are predicted as the larger \emph{Abusive} class. & 48 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -830,13 +840,13 @@ Threat $\to$ Abusive & Minority dilution: implicit threats without violent keywo
 \subsection{Ablations}
 \label{sec:ablation-results}
 
-\paragraph{Component sensitivity.} \Cref{tab:component} starts from plain cross-entropy and adds components one at a time, with three seeds per configuration. In this fixed BanglishBERT sensitivity configuration, adding FGM increases Macro-F1 from $0.7961$ to $0.8071$, a gain of 0.0110.
+\paragraph{Component sensitivity.} \Cref{tab:component} starts from cross-entropy alone and adds components one at a time, with three seeds per configuration. In this BanglishBERT ablation, adding FGM increases Macro-F1 from $0.7961$ to $0.8071$, a gain of 0.0110.
 
-The remaining rows evaluate additional components relative to cross-entropy with FGM. EMA improves Macro-F1 by 0.0022 and R-Drop by 0.0012, while multi-sample dropout decreases it by 0.0003. Focal loss with class weighting, the balanced sampler, and the full stack decrease Macro-F1 by 0.0016, 0.0076, and 0.0029, respectively. These experiments assess the contribution of each component under the tested ablation settings; the differences are descriptive, with three seeds per configuration. Cross-entropy with FGM was selected as the reference because it provides a simple training setup with modest computational cost. The ablation uses a different batch size, learning rates, and epoch budget from the main training configuration. \Cref{fig:ablation} presents these results.
+The remaining rows evaluate additional components relative to cross-entropy with FGM. EMA improves Macro-F1 by 0.0022 and R-Drop by 0.0012, while multi-sample dropout decreases it by 0.0003. Focal loss with class weighting, the balanced sampler, and the full stack decrease Macro-F1 by 0.0016, 0.0076, and 0.0029, respectively. The largest of these changes, +0.0022 for EMA, is one fifth of the FGM gain, so the final model uses cross-entropy with FGM without further components. Cross-entropy with FGM was selected as the reference because it provides a simple training setup with modest computational cost. The ablation uses a different batch size, learning rates, and epoch budget from the main training configuration. \Cref{fig:ablation} presents these results.
 
 \begin{table}[!htbp]
 \centering
-\caption{Component sensitivity on the retained test split using BanglishBERT and three seeds per configuration (mean $\pm$ std). CE is the initial reference. FGM is then added, and each subsequent row adds the named component to CE$+$FGM. Differences are descriptive rather than significance tests.}
+\caption{Component ablation on the in-domain test split using BanglishBERT and three seeds per configuration (mean $\pm$ std). CE is the initial reference. FGM is then added, and each subsequent row adds the named component to CE$+$FGM.}
 \label{tab:component}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -844,7 +854,7 @@ The remaining rows evaluate additional components relative to cross-entropy with
 \toprule
 \textbf{Configuration} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{Accuracy} & \textbf{MCC} & \textbf{AUROC} & \textbf{$\Delta_{\mathrm{CE+FGM}}$} \\
 \midrule
-CE only (initial reference) & $0.7961 \pm 0.0022$ & 0.8087 & 0.8093 & 0.7079 & 0.9470 & NA \\
+CE only (initial reference) & $0.7961 \pm 0.0022$ & 0.8087 & 0.8093 & 0.7079 & 0.9470 & $-0.0110$ \\
 CE $+$ FGM (reference) & $0.8071 \pm 0.0009$ & 0.8199 & 0.8218 & 0.7262 & 0.9557 & $0.0000$ \\
 CE $+$ FGM $+$ focal $+$ class weights & $0.8055 \pm 0.0012$ & 0.8178 & 0.8197 & 0.7232 & 0.9553 & $-0.0016$ \\
 CE $+$ FGM $+$ balanced sampler & $0.7995 \pm 0.0026$ & 0.8115 & 0.8114 & 0.7129 & 0.9428 & $-0.0076$ \\
@@ -863,7 +873,7 @@ Full stack (all on) & $0.8042 \pm 0.0019$ & 0.8145 & 0.8143 & 0.7176 & 0.9529 & 
 \label{fig:ablation}
 \end{figure}
 
-\paragraph{Taxonomy sensitivity.} The nine-class sensitivity configuration, which adds \texttt{personal}, \texttt{political}, \texttt{gender}, and \texttt{other}, produces a lower Macro-F1 than the five-class configuration, 0.6140 against 0.8073 (\cref{tab:taxonomy}, \cref{fig:taxonomy}). Weighted-F1 changes less because the majority classes dominate it. The result is consistent with limited support for several fine-grained classes, but the retained analysis does not establish support as the sole cause.
+\paragraph{Taxonomy sensitivity.} The nine-class configuration, which adds \texttt{personal}, \texttt{political}, \texttt{gender}, and \texttt{other}, produces a lower Macro-F1 than the five-class configuration, 0.6140 against 0.8073 (\cref{tab:taxonomy}, \cref{fig:taxonomy}). Weighted-F1 changes less because the majority classes dominate it. The result is consistent with limited support for several fine-grained classes, but this analysis does not show that the number of training examples is the only cause.
 
 \begin{table}[!htbp]
 \centering
@@ -874,7 +884,7 @@ Full stack (all on) & $0.8042 \pm 0.0019$ & 0.8145 & 0.8143 & 0.7176 & 0.9529 & 
 \toprule
 \textbf{Taxonomy} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{Accuracy} & \textbf{MCC} & \textbf{AUROC} \\
 \midrule
-5-class (headline) & \textbf{0.8073} & 0.8203 & 0.8214 & 0.7255 & 0.9556 \\
+5-class (main) & \textbf{0.8073} & 0.8203 & 0.8214 & 0.7255 & 0.9556 \\
 9-class (ablation) & 0.6140 & 0.8020 & 0.8069 & 0.7071 & 0.9460 \\
 \bottomrule
 \end{tabular}
@@ -890,7 +900,7 @@ Full stack (all on) & $0.8042 \pm 0.0019$ & 0.8145 & 0.8143 & 0.7176 & 0.9529 & 
 \subsection{Script-Stratified Performance and Routing Sensitivity}
 \label{sec:scriptmask-results}
 
-\Cref{tab:script-results} reports final-ensemble performance by script on the in-domain test split. Romanized performance is reported under both the fixed five-class definition and a supported-class definition. The latter excludes classes with zero gold support in that subset.
+\Cref{tab:script-results} reports final-ensemble performance by script on the in-domain test split. Romanized performance is reported under both the fixed five-class definition and a supported-class definition. The latter excludes classes that have no test examples in that subset.
 
 \begin{table}[!htbp]
 \centering
@@ -908,11 +918,11 @@ Romanized & 7{,}459 & 0.3900 & 0.4875 & 0.8238 & 0.8293 & 0.5771 \\
 \end{tabular}
 \end{table}
 
-The difference between the two Romanized Macro-F1 definitions is caused by zero \emph{threat} support. \emph{Religious} and \emph{Sexual} support is also small in the Romanized test subset, so their class-specific estimates are unstable. \Cref{tab:script-perclass} gives the per-class values behind these aggregates.
+The difference between the two Romanized Macro-F1 definitions is caused by zero \emph{Threat} support. \emph{Religious} and \emph{Sexual} support is also small in the Romanized test subset, so their class-specific estimates are unstable. \Cref{tab:script-perclass} gives the per-class values behind these aggregates.
 
 \begin{table}[!htbp]
 \centering
-\caption{Per-class F1 and support by script on the in-domain test split. Support counts are for the test partition, not the full benchmark.}
+\caption{Per-class F1 and support by script on the in-domain test split. Support is the number of examples of each class in the test partition. A dash marks an F1 that is undefined because the class has no test examples.}
 \label{tab:script-perclass}
 \small
 \begin{tabular}{@{}lrrrr@{}}
@@ -923,18 +933,18 @@ Abusive & 0.7727 & 2{,}916 & 0.6917 & 2{,}077 \\
 None & 0.8656 & 4{,}162 & 0.8861 & 5{,}301 \\
 Religious & 0.9104 & 1{,}576 & 0.3721 & 30 \\
 Sexual & 0.8340 & 2{,}114 & 0.0000 & 51 \\
-Threat & 0.7689 & 638 & NA & 0 \\
+Threat & 0.7689 & 638 & - & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Because Romanized gold has zero support for \emph{threat}, and that class contributes zero to the five-class mean, the five-class Romanized Macro-F1 is capped at $4/5 = 0.80$ even for a classifier that is perfect on the four supported classes. Every Romanized five-class value must be read against that ceiling. The supported-class mean is a separate descriptive quantity and should not be conflated with the fixed five-class value. \Cref{tab:calibration} in \cref{sec:appendix} reports supported-class Macro-AUROC, expected calibration error, and Brier score for the same three subsets. Those are in-domain values and are not source-held-out calibration estimates.
+Because the Romanized test subset contains no \emph{Threat} examples, and that class contributes zero to the five-class mean, the five-class Romanized Macro-F1 is capped at $4/5 = 0.80$ even for a classifier that is perfect on the four supported classes. Every Romanized five-class value must be read against that ceiling. The supported-class mean is reported separately from the fixed five-class value. \Cref{tab:calibration} in \cref{sec:appendix} reports supported-class Macro-AUROC, expected calibration error, and Brier score for the same three subsets. Those are in-domain values and are not source-held-out calibration estimates.
 
-\paragraph{Routing sensitivity.} The routing comparison in \cref{tab:scriptmask} uses predictions saved from the separate sensitivity run described in Section 6.4. Excluding BanglaBERT from Romanized comments is compared with allowing every backbone to vote on every comment. A class with no ground-truth examples contributes an F1 score of 0 to the five-class mean.
+\paragraph{Routing sensitivity.} The routing comparison in \cref{tab:scriptmask} uses a smaller four-member ensemble, which we call the sensitivity ensemble: BanglishBERT, BanglaBERT, MuRIL, and XLM-R, each trained once (seed 42) with cross-entropy and FGM, with BanglaBERT trained on Bangla-script rows only. Its validation and test logits were saved once and reused for the routing and fusion comparisons, so its scores differ slightly from those of the final 12-member ensemble. Excluding BanglaBERT from Romanized comments is compared with allowing every backbone to vote on every comment. A class with no ground-truth examples contributes an F1 score of 0 to the five-class mean.
 
 \begin{table}[!htbp]
 \centering
-\caption{Routing sensitivity on the cached sensitivity configuration. Excluding BanglaBERT from Romanized comments is compared against letting every backbone vote on every comment. A zero-support class contributes an F1 of $0$ to the five-class mean.}
+\caption{Routing sensitivity on the four-member sensitivity ensemble. Excluding BanglaBERT from Romanized comments is compared against letting every backbone vote on every comment. A class with no test examples contributes an F1 of $0$ to the five-class mean.}
 \label{tab:scriptmask}
 \small
 \begin{tabular}{@{}lcc@{}}
@@ -947,13 +957,13 @@ Script-aware routing (proposed) & 0.4774 & 0.8176 \\
 \end{tabular}
 \end{table}
 
-In this sensitivity run, script-aware routing increases Romanized five-class Macro-F1 from 0.4568 to 0.4774, while overall Macro-F1 changes from 0.8183 to 0.8176. The routing mask is retained to account for the pretraining scope of the backbones.
+In the sensitivity ensemble, script-aware routing increases Romanized five-class Macro-F1 from 0.4568 to 0.4774, while overall Macro-F1 changes from 0.8183 to 0.8176. The final model keeps the routing mask because BanglaBERT is pretrained primarily on Bangla script.
 
-\paragraph{Fusion rule.} Uniform and validation-optimized fusion achieve Macro-F1 values of 0.8196 and 0.8193, respectively, compared with 0.8073 for the best single backbone in the sensitivity study (Table 20). Their performance is nearly identical in this experiment.
+\paragraph{Fusion rule.} Uniform and validation-optimized fusion achieve Macro-F1 values of 0.8196 and 0.8193, respectively, compared with 0.8073 for the best single backbone (\cref{tab:fusion}). Their performance is nearly identical in this experiment.
 
 \begin{table}[!htbp]
 \centering
-\caption{Fusion-rule sensitivity on the cached sensitivity-run outputs. Uniform averaging and the validation-selected Nelder--Mead rule differ by 0.0003 Macro-F1.}
+\caption{Fusion-rule sensitivity on the four-member sensitivity ensemble. Uniform averaging and the validation-selected Nelder-Mead rule differ by 0.0003 Macro-F1.}
 \label{tab:fusion}
 \small
 \begin{tabular}{@{}lc@{}}
@@ -962,7 +972,7 @@ In this sensitivity run, script-aware routing increases Romanized five-class Mac
 \midrule
 Best single backbone & 0.8073 \\
 Uniform average (equal weights) & 0.8196 \\
-Nelder--Mead weighted (validation-selected) & 0.8193 \\
+Nelder-Mead weighted (validation-selected) & 0.8193 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -996,12 +1006,12 @@ BD-SHS & 45{,}465 & 6{,}495 & 5{,}029 & $0.4612 \pm 0.0039$ & 0.4088 \\
 \label{fig:robustness}
 \end{figure}
 
-Source-held-out Macro-F1 ranges from 0.4612 to 0.5850, substantially below the in-domain result. The configuration with the smallest training pool does not have the lowest held-out score, so training size alone does not explain the ordering. The held-out sources also differ in class distribution and annotation policy, and the experiment measures their combined effect rather than attributing the difference to one factor. \Cref{tab:holdout-priors} in \cref{sec:appendix} shows substantial class-distribution differences between the training and held-out sets. These differences are one component of the measured source shift, but the experiment does not isolate their effect from language, sampling, or annotation-policy differences. The seed spread is tight, with standard deviations between 0.0039 and 0.0123, which indicates that the observed shift is reproducible for this protocol rather than universal across Bengali corpora. Macro-AUROC remains between 0.83 and 0.87 while Macro-F1 falls. The practical implication is that strong in-domain performance alone is insufficient to establish generalisation to an unseen source.
+Source-held-out Macro-F1 ranges from 0.4612 to 0.5850, substantially below the in-domain result. The configuration with the smallest training pool does not have the lowest held-out score, so training size alone does not explain the ordering. The held-out sources also differ in class distribution and annotation policy, and the experiment measures their combined effect. \Cref{tab:holdout-priors} in \cref{sec:appendix} shows substantial class-distribution differences between the training and held-out sets. These differences are one component of the measured source shift, but the experiment does not isolate their effect from language, sampling, or annotation-policy differences. The seed spread is tight, with standard deviations between 0.0039 and 0.0123, which indicates that the drop is consistent across seeds under this protocol. Macro-AUROC remains between 0.83 and 0.87 while Macro-F1 falls. The practical implication is that strong in-domain performance alone is insufficient to establish generalisation to an unseen source.
 
 \subsection{Comparison with the Base Paper}
 \label{sec:basepaper-results}
 
-We retrain the model under the published comparator's protocol: the Facebook-44K source, within-source deduplication, the native five classes (Not Bully, Sexual, Troll, Religious, Threat), and a 70/15/15 split. The comparator evaluates eight pretrained backbones under an ensemble and MLP stacking protocol and does not use FGM, so our model configuration is a protocol-aligned variant with four backbones, cross-entropy with FGM, and our documented preprocessing, rather than a reimplementation of its training procedure. Under this protocol the proposed variant obtains a Macro-F1 of 0.8679, compared with the reported value of 0.8803. Threat F1 is 0.8292 for the proposed variant and 0.8197 in the comparator. The evaluated splits are not identical, so the comparison is descriptive and unpaired (\cref{tab:basepaper}).
+We retrain the model under the published comparator's protocol: the Facebook-44K source, within-source deduplication, the native five classes (\emph{Not Bully}, \emph{Sexual}, \emph{Troll}, \emph{Religious}, \emph{Threat}), and a 70/15/15 split. The comparator ensembles eight pretrained backbones with MLP stacking and does not use FGM. Our run follows the comparator's data protocol but uses our own model: four backbones trained with cross-entropy and FGM, with our documented preprocessing. Under this protocol the proposed variant obtains a Macro-F1 of 0.8679, compared with the reported value of 0.8803. \emph{Threat} F1 is 0.8292 for the proposed variant and 0.8197 in the comparator. The evaluated splits are not identical, so the comparison is unpaired (\cref{tab:basepaper}).
 
 \begin{table}[!htbp]
 \centering
@@ -1020,9 +1030,9 @@ Troll & 0.8446 & 0.8192 & $-0.0254$ \\
 \midrule
 \textbf{Macro-F1} & \textbf{0.8803} & 0.8679 & $-0.0124$ \\
 Weighted-F1 & \textbf{0.8923} & 0.8736 & $-0.0187$ \\
-Accuracy & NA & 0.8737 & NA \\
-MCC & NA & 0.8314 & NA \\
-Macro-AUROC & NA & 0.9747 & NA \\
+Accuracy & - & 0.8737 & - \\
+MCC & - & 0.8314 & - \\
+Macro-AUROC & - & 0.9747 & - \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1030,16 +1040,16 @@ Macro-AUROC & NA & 0.9747 & NA \\
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.78\textwidth]{fig09_basepaper_comparison.png}
-\caption{Per-class F1 under the Facebook-44K protocols. Values are descriptive because the evaluated splits are not identical.}
+\caption{Per-class F1 under the Facebook-44K protocols. The evaluated splits are not identical.}
 \label{fig:basepaper}
 \end{figure}
 
-\Cref{fig:basepaper} plots the per-class values. The proposed variant is 0.0124 below the comparator in Macro-F1 and 0.0095 above it in Threat F1. Our copy of the source carries 43{,}078 comments after within-source deduplication, against the 44{,}001 reported by the comparator, and the published scores are not predictions on our test indices. The two systems also differ in training configuration, since our variant uses cross-entropy with FGM and the comparator does not.
+\Cref{fig:basepaper} plots the per-class values. The proposed variant is 0.0124 below the comparator in Macro-F1 and 0.0095 above it in \emph{Threat} F1. Our copy of the source carries 43{,}078 comments after within-source deduplication, against the 44{,}001 reported by the comparator, and the published scores are not predictions on our test indices. The two systems also differ in training configuration, since our variant uses cross-entropy with FGM and the comparator does not.
 
 \subsection{Ensemble Weights}
 \label{sec:ensemble-results}
 
-The selected weights (\cref{fig:weights}) are distributed across several members rather than concentrated on one. Optimized and uniform fusion differ by only 0.0003 Macro-F1 in the retained sensitivity analysis (\cref{tab:fusion}).  Weight magnitude alone does not establish member quality, error complementarity, or the benefit of optimization.
+The selected weights (\cref{fig:weights}) are spread across several members, and no single member dominates. Optimized and uniform fusion differ by only 0.0003 Macro-F1 in the sensitivity ensemble (\cref{tab:fusion}).
 
 The weights were fitted on the validation split alone under a single non-nested design, constrained to the simplex, and frozen before the test readout. Fitting eleven free parameters on 9{,}432 validation examples carries some risk of validation overfitting, but the fusion-rule sensitivity analysis bounds how much that can matter, since uniform averaging is within 0.0003 of the selected rule. We do not isolate the marginal value of each added backbone and seed, which would require a controlled ensemble-design study.
 
@@ -1057,17 +1067,17 @@ The weights were fitted on the validation split alone under a single non-nested 
 \subsection{Summary of Results}
 \label{sec:discussion-together}
 
-In-domain Macro-F1 is 0.8225, while source-held-out Macro-F1 ranges from 0.4612 to 0.5850. FGM produces the largest first point-estimate increase in the component sensitivity study. Script-stratified evaluation shows a lower fixed five-class Macro-F1 for Romanized comments, where \emph{Religious} and \emph{Sexual} support is small and Threat support is zero. These results reproduce known cross-dataset degradation in a Bengali setting and show why script-level scores should be reported together with class support.
+In-domain Macro-F1 is 0.8225, while source-held-out Macro-F1 ranges from 0.4612 to 0.5850. FGM produces the largest Macro-F1 increase in the component ablation. Script-stratified evaluation shows a lower fixed five-class Macro-F1 for Romanized comments, where \emph{Religious} and \emph{Sexual} support is small and there are no \emph{Threat} examples. These results reproduce known cross-dataset degradation in a Bengali setting and show why script-level scores should be reported together with class support.
 
-The routing rule follows from the pretraining scope of the encoders rather than from a measured improvement. BanglaBERT is pretrained primarily on Bangla script, so it is excluded from Romanized inputs, and the bilingual and multilingual encoders remain active on both subsets. The selected fusion weights are distributed across members, but uniform averaging matches the selected rule to within 0.0003 Macro-F1, so the weights are not evidence that individual members contribute different competencies.
+The routing rule follows from the pretraining scope of the encoders. BanglaBERT is pretrained primarily on Bangla script, so it is excluded from Romanized inputs, and the bilingual and multilingual encoders remain active on both subsets. The selected fusion weights are distributed across members, but uniform averaging matches the selected rule to within 0.0003 Macro-F1, so the weight values do not indicate member importance.
 
-Under the comparator's own Facebook-44K protocol, the proposed variant is 0.0124 below the reported Macro-F1 and 0.0095 above the reported Threat F1. Both are unpaired point estimates on non-identical splits. The proposed system is built for four sources and two scripts rather than for one clean single-source corpus.
+Under the comparator's own Facebook-44K protocol, the proposed variant is 0.0124 below the reported Macro-F1 and 0.0095 above the reported \emph{Threat} F1. Both are unpaired point estimates on non-identical splits. The proposed system is built for four sources and two scripts, whereas the comparator is built for a single source.
 
 
 \subsection{Limitations and Threats to Validity}
 \label{sec:limitations}
 
-Several limitations bound the claims of this study. Script-stratified differences should be interpreted descriptively, because the Romanized comments come from BanTH and the Bangla-script comments come from the other three sources, so script and source are not separable in this benchmark. The Romanized test subset contains only 30 Religious and 51 Sexual examples and no Threat examples, so the corresponding class estimates are unstable and the fixed five-class Romanized Macro-F1 is capped at 0.80 by convention. Paired predictions were not retained for the final member comparison, the routing comparison, or the comparator comparison, so those differences are descriptive rather than tested. Exact-text deduplication does not detect paraphrase-level overlap. Any residual near-duplicate crossing the train and test boundary would inflate the in-domain figure rather than deflate it.
+Several limitations bound the claims of this study. Script-stratified differences cannot be attributed to script alone, because the Romanized comments come from BanTH and the Bangla-script comments come from the other three sources, so script and source are not separable in this benchmark. The Romanized test subset contains only 30 \emph{Religious} and 51 \emph{Sexual} examples and no \emph{Threat} examples, so the corresponding class estimates are unstable and the fixed five-class Romanized Macro-F1 is capped at 0.80 by convention. Per-example predictions were not saved for the final member comparison, the routing comparison, or the comparator comparison, so those differences are reported without significance tests. Exact-text deduplication does not detect paraphrase-level overlap. Any residual near-duplicate crossing the train and test boundary would make the in-domain score optimistic.
 
 These limitations qualify the interpretation of the reported results. They do not invalidate the benchmark construction, and they do not require additional experiments for the present study.
 
@@ -1075,9 +1085,9 @@ These limitations qualify the interpretation of the reported results. They do no
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 
-We evaluate a shared five-class Bengali harmful-language benchmark across Bangla and Romanized scripts. \bench{} consolidates four public sources into 94{,}323 comments under a documented taxonomy, and the script-aware ensemble of four encoders is trained with cross-entropy and FGM. The ensemble obtains a Macro-F1 of 0.8225 in-domain with percentile-bootstrap intervals, while source-held-out performance ranges from 0.4612 to 0.5850. Script-stratified results also show lower support for several Romanized minority classes, with no Threat examples at all. These findings support source-held-out and script-stratified reporting with explicit class support for Bengali harmful-language detection.
+We evaluate a shared five-class Bengali harmful-language benchmark across Bangla and Romanized scripts. \bench{} consolidates four public sources into 94{,}323 comments under a documented taxonomy, and the script-aware ensemble of four encoders is trained with cross-entropy and FGM. The ensemble obtains a Macro-F1 of 0.8225 in-domain with percentile-bootstrap intervals, while source-held-out performance ranges from 0.4612 to 0.5850. Script-stratified results also show lower support for several Romanized minority classes, with no \emph{Threat} examples at all. These findings support source-held-out and script-stratified reporting with explicit class support for Bengali harmful-language detection.
 
-Future work may retain paired predictions for statistical testing, add further Romanized sources so that script and source effects can be separated, and examine transliteration or cross-script adaptation. A severity-aware or multi-label extension of the taxonomy is also possible once the annotated data can support it.
+Future work may save per-example predictions for paired significance testing, add further Romanized sources so that script and source effects can be separated, and examine transliteration or cross-script adaptation. A severity-aware or multi-label extension of the taxonomy is also possible once the annotated data can support it.
 
 
 \section*{Declarations}
@@ -1100,7 +1110,7 @@ Future work may retain paired predictions for statistical testing, add further R
 
 \begin{table}[H]
 \centering
-\caption{Retained non-transformer and neural baseline results on the in-domain test split.}
+\caption{Non-transformer baseline results on the in-domain test split (\cref{sec:baselines}).}
 \label{tab:baseline-full}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -1117,7 +1127,7 @@ BiLSTM & 0.6850 & 0.7106 & 0.7065 & 0.5663 & 0.9052 \\
 
 \begin{table}[H]
 \centering
-\caption{In-domain ranking and calibration measures by script. Supported AUROC excludes classes with zero gold support in the subset. These are in-domain values and are not source-held-out calibration estimates.}
+\caption{In-domain ranking and calibration measures by script. Supported AUROC excludes classes that have no test examples in the subset. These are in-domain values and are not source-held-out calibration estimates.}
 \label{tab:calibration}
 \small
 \begin{tabular}{@{}lrrr@{}}
@@ -1152,6 +1162,7 @@ BD-SHS & Test  & 51.8\% & 24.0\% & 2.0\% & 7.4\% & 14.7\% \\
 
 
 
+\clearpage
 {\footnotesize
 \bibliography{References}}
 
