@@ -31,13 +31,5 @@ __pycache__/
 *.pyc
 .venv/
 
-# Keep local paper archives out of version control
-/finalized_paper_q1/paper_writing/archives/
-/finalized_paper_q1/paper_writing/reviews/
-# Local manuscript-revision handoff; never publish this review document
-/finalized_paper_q1/paper_writing/reviews/BanglaCyberBench_manuscript_revision_guide.md
-
-# Local edit notes for the manuscript; not published
-/finalized_paper_q1/paper_writing/latest/suggestions.md
-/finalized_paper_q1/paper_writing/latest/changes_naim_to_latest.pdf
-/finalized_paper_q1/paper_writing/latest/*/naimParvez_main.tex
+# Paper-writing folder (manuscript drafts, reviews, notes) stays on this device only
+/finalized_paper_q1/paper_writing/
