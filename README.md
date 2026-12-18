@@ -2,8 +2,8 @@
 
 **A dual-script benchmark and a script-aware ensemble for Bengali cyberbullying detection**
 
-This repository contains the code, notebooks, manifests, paper assets, and
-evaluation artifacts for the BanglaCyberBench study. The benchmark contains
+This repository contains the code, notebooks, manifests, paper figures and
+tables, and evaluation artifacts for the BanglaCyberBench study. The benchmark contains
 94,323 deduplicated comments in Bangla and Romanized Bangla.
 The proposed system is a four-backbone ensemble trained with cross-entropy and
 the Fast Gradient Method (FGM) and evaluated with random-split,
@@ -19,7 +19,7 @@ this repository refer only to the proposed system.
 ### Level 1: reproduce the reported metrics
 
 This path does not require a GPU, model checkpoints, or raw comment text. It
-uses the retained prediction and probability arrays to recompute the headline
+uses the saved prediction and probability arrays to recompute the headline
 metrics, confidence intervals, and script-specific scores.
 
 ```bash
@@ -46,10 +46,11 @@ The script should report values within `1e-4` of:
 | MCC | 0.7452 |
 | Macro-AUROC | 0.9626 |
 
-The retained test split contains 18,865 examples. The script reports
+The test split contains 18,865 examples. The script reports
 five-class Romanized Macro-F1 using the paper's explicit convention: a class
-with zero gold support contributes F1 = 0. It also reports the
-supported-class-only value. Romanized Threat support is zero in this split.
+with no test examples contributes F1 = 0. It also reports the value over
+classes with test examples only. The Romanized subset of this split has no
+Threat examples.
 
 ### Level 2: verify a release snapshot
 
@@ -97,7 +98,7 @@ The manifests describe different evaluation protocols and should both be kept.
 Retraining requires a CUDA-capable GPU, the original source data, the four
 pretrained model revisions, and the recorded training environment. Use
 `requirements-full.txt` as the functional environment specification and
-`requirements-mac-lock.txt` as the retained environment snapshot. Do not claim
+`requirements-mac-lock.txt` as the saved environment snapshot. Do not claim
 bit-for-bit training reproducibility unless the environment and model revisions
 used for the reported run are archived.
 
@@ -119,7 +120,7 @@ The original training sequence is:
 14a_kappa_and_llm_baseline.ipynb
 ```
 
-After the retained model outputs exist, run the CPU review notebook:
+After the model outputs exist, run the CPU review notebook:
 
 ```text
 15_cpu_review_experiments_and_fixed_figures.ipynb
@@ -127,12 +128,13 @@ After the retained model outputs exist, run the CPU review notebook:
 
 Notebook 15 computes bootstrap confidence intervals, annotation-agreement
 uncertainty, script-stratified metrics, class supports, and source-held-out
-split summaries from retained project outputs. It also regenerates
+split summaries from the saved project outputs. It also regenerates
 code-generated paper figures. It does not retrain transformer models, compare
 the project data with external source counts, or modify diagrams.
 
-The less-data exploratory notebook is not part of the final evidence chain and
-should be labelled as exploratory if retained.
+`11_check_on_less_data.ipynb` is exploratory and is not part of the final
+evidence chain. `15_fix_fig_dataset_composition.ipynb` only regenerates the
+dataset composition figure.
 
 ## Repository map
 
@@ -140,8 +142,9 @@ should be labelled as exploratory if retained.
 notebooks/                     numbered experiments and CPU review audit
 src/                           reusable preprocessing and evaluation code
 data/                          source references, metadata, and split manifests
-outputs/                       retained predictions and fusion metadata
+outputs/                       saved predictions and fusion metadata
 finalized_paper_q1/figures/    code-generated manuscript figures
+finalized_paper_q1/diagrams/   pipeline and architecture diagrams
 finalized_paper_q1/tables/     manuscript tables and CPU audit outputs
 scripts/reproduce_metrics.py   deterministic metric and bootstrap check
 scripts/make_checksums.py      SHA-256 manifest generator
@@ -151,12 +154,15 @@ MODEL_CARD.md                  reference-model documentation
 CITATION.cff                   citation metadata
 ```
 
+The manuscript source is not part of this repository. It will be linked here
+after publication.
+
 ## Exact evaluation conventions
 
 - Label order is `[abusive, none, religious, sexual, threat]`.
 - Overall Macro-F1 is the unweighted mean over all five classes.
 - Script-specific Macro-F1 also uses all five classes and `zero_division=0`.
-- Supported-class Macro-F1 excludes classes with zero gold support in the
+- Supported-class Macro-F1 excludes classes with no examples in the
   evaluated subset and is always labelled separately.
 - Bootstrap intervals use 2,000 resamples, NumPy `default_rng(42)`, and the
   2.5th and 97.5th percentiles.
@@ -209,8 +215,8 @@ transfer drop. Per-source licensing information is maintained in
 
 ## Third-party processing notice
 
-The historical zero-shot language-model evaluation sent the retained test
-comments to a third-party API. This step is not part of benchmark construction,
+The historical zero-shot language-model evaluation sent test comments to a
+third-party API. This step is not part of benchmark construction,
 and the local metric-reproduction workflow does not contact an external
 service. Before repeating that evaluation, researchers must verify the source
 dataset licences and the provider's current privacy, retention, and processing
